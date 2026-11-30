@@ -181,7 +181,7 @@ El tercer job solo corre si los dos primeros pasan, así una versión con errore
 | Objetivo | Resultado esperado | Resultado real |
 | --- | --- | --- |
 | OE1. Consultas por Telegram | Respuesta sin asesor | El bot responde preguntas frecuentes y lista socios activos; la presentación y el cierre llegan en segundos |
-| OE2. Citas con IA | Cita en 1 a 3 mensajes, sin turnos inválidos | Cita OP-20261201-001 agendada en 3 mensajes; Gemini resolvió «el martes» como 2026-12-01; Gmail aceptó el correo; un segundo intento en el mismo turno fue rechazado con turnos alternativos |
+| OE2. Citas con IA | Cita en 1 a 3 mensajes, sin turnos inválidos | Cita OP-20261201-001 agendada en 3 mensajes en la prueba interna (Gemini resolvió «el martes» como 2026-12-01). Cita OP-20261205-002 agendada por Telegram real, con su correo de confirmación. Un intento en un turno ocupado fue rechazado con turnos alternativos |
 | OE3. Socios en SUNAT | 20 o más RUC sin digitación | 27 socios consultados con estado OK: 26 activos y 1 en baja definitiva (Sodimac Perú S.A.) |
 | OE4. Panel | Cita visible en 15 s o menos | El panel muestra la cita y la alerta de Sodimac; se actualiza cada 15 s |
 | OE5. CI/CD | Pipeline automático | 3 de 3 jobs en verde en 1 min 25 s; imagen publicada en GitHub Packages |

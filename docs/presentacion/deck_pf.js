@@ -105,6 +105,14 @@ if (hay('telegram_cita')) {
 bullets(s, ['Gemini convierte «el martes a las 10 am» en 2026-12-01 y 10:00', 'Recuerda lo que Lucía ya dijo durante 30 minutos', 'Si el turno está ocupado, sugiere los libres más cercanos', 'La cita queda en Excel y le llega un correo'], { x: 5.3, y: 1.3, w: 4.2, h: 3.4, fontSize: 16 });
 nota(s, 'Prueba real del 29 de noviembre de 2026. Empresa, precios y cita ficticios.');
 
+// 4b. Correo de confirmacion
+if (hay('correo')) {
+  s = add('CONTENT', 'Y la confirmación le llega por correo al instante', 'Este es el correo real que envió n8n por Gmail al terminar una reserva hecha por Telegram: la cita OP-20261205-002. Lleva el código, el servicio, el precio, la fecha, la hora y la sede. El remitente aparece como orientate.pe.');
+  imagen(s, cap('correo'), 0.5, 1.15, 5.9, 3.85, 'Correo de confirmación de la cita', 1272 / 887);
+  bullets(s, ['Enviado por n8n con Gmail', 'Remitente: «orientate.pe»', 'Código único por cita', 'Mismos datos que el Excel y el panel'], { x: 6.7, y: 1.4, w: 2.85, h: 3.2, fontSize: 15 });
+  nota(s, 'Reserva real por Telegram del 29 de noviembre de 2026, cita OP-20261205-002.');
+}
+
 // 5. Ejes tematicos
 s = add('CONTENT', 'Integramos tres ejes del curso y una interfaz', 'La rúbrica pide al menos tres ejes. Usamos RPA y bots, CI/CD con contenedores, e IA generativa con prompt engineering, más una interfaz en Streamlit. Sobre la IA: usamos Gemini por su capa gratuita; el diseño del prompt es el mismo que con OpenAI y el modelo se cambia en un nodo de n8n.');
 table(s, [['Eje', 'Dónde está en el proyecto'], ['RPA y bots', 'UiPath valida RUC en SUNAT; n8n atiende Telegram, guarda citas y envía el correo'], ['CI/CD con contenedores', 'Docker Compose levanta todo; GitHub Actions prueba, construye y publica la imagen'], ['IA y prompt engineering', 'Gemini extrae los datos de la cita de un mensaje libre'], ['Interfaz Streamlit', 'Panel de citas y socios que se actualiza cada 15 s']], { x: 0.5, y: 1.3, w: 9, colW: [2.5, 6.5], rowH: [0.45, 0.62, 0.62, 0.62, 0.62], fontSize: 15 });
