@@ -6,15 +6,21 @@ const pptxgen = require('pptxgenjs');
 const { applyTheme } = require(process.env.SKILL + '/scripts/apply_theme.js');
 
 const DOCS = path.resolve(__dirname, '..');
-const cap = (n) => path.join(DOCS, 'capturas', n + '.png');
-const hay = (n) => fs.existsSync(cap(n));
-const ARQ = path.join(DOCS, 'diagramas', 'arquitectura.png');
-const LOGO = path.join(DOCS, 'diagramas', 'logo_utp.png');
-const OUT = path.join(DOCS, 'salida', 'Presentacion_PF_Grupo6.pptx');
+// BN=1 genera la version en blanco y negro (tema en grises e imagenes en escala de grises).
+const BN = process.env.BN === '1';
+const GRIS = path.join(DOCS, 'salida', '_grises');
+const img = (f) => (BN ? path.join(GRIS, path.basename(f)) : f);
+const cap = (n) => img(path.join(DOCS, 'capturas', n + '.png'));
+const hay = (n) => fs.existsSync(path.join(DOCS, 'capturas', n + '.png'));
+const ARQ = img(path.join(DOCS, 'diagramas', 'arquitectura.png'));
+const LOGO = img(path.join(DOCS, 'diagramas', 'logo_utp.png'));
+const OUT = path.join(DOCS, 'salida', BN ? 'Presentacion_PF_Grupo6_BN.pptx' : 'Presentacion_PF_Grupo6.pptx');
+const BORDE = BN ? 'BFBFBF' : 'D9CFD2';
+const REPO = 'github.com/giancarlovilch/final-hdpr';
 
 const THEME = {
-  name: 'orientate.pe PF', headFontFace: 'Cambria', bodyFontFace: 'Calibri',
-  colors: { dk1: '211C1D', lt1: 'FFFFFF', dk2: '4A4546', lt2: 'F4EEF0', accent1: 'B50D30', accent2: '7A0A22', accent3: 'E9C5CE', accent4: '2F6F5E', accent5: 'C77700', accent6: '6B6566', hlink: 'B50D30', folHlink: '7A0A22' },
+  name: BN ? 'orientate.pe PF BN' : 'orientate.pe PF', headFontFace: 'Cambria', bodyFontFace: 'Calibri',
+  colors: BN ? { dk1: '000000', lt1: 'FFFFFF', dk2: '404040', lt2: 'EFEFEF', accent1: '000000', accent2: '000000', accent3: 'D9D9D9', accent4: '333333', accent5: '595959', accent6: '595959', hlink: '000000', folHlink: '404040' } : { dk1: '211C1D', lt1: 'FFFFFF', dk2: '4A4546', lt2: 'F4EEF0', accent1: 'B50D30', accent2: '7A0A22', accent3: 'E9C5CE', accent4: '2F6F5E', accent5: 'C77700', accent6: '6B6566', hlink: 'B50D30', folHlink: '7A0A22' },
 };
 const pres = new pptxgen();
 pres.layout = 'LAYOUT_16x9';
@@ -50,7 +56,7 @@ const add = (master, title, notes) => {
   s.addNotes(notes);
   return s;
 };
-const table = (s, rows, o) => s.addTable(rows.map((r, i) => r.map((c) => ({ text: c, options: { bold: i === 0, color: i === 0 ? C.background1 : C.text1, fill: { color: i === 0 ? C.accent2 : (i % 2 ? C.background1 : C.background2) }, fontSize: o.fontSize || 14, valign: 'middle', margin: [0.04, 0.08, 0.04, 0.08] } }))), Object.assign({ border: { type: 'solid', pt: 0.5, color: 'D9CFD2' } }, o));
+const table = (s, rows, o) => s.addTable(rows.map((r, i) => r.map((c) => ({ text: c, options: { bold: i === 0, color: i === 0 ? C.background1 : C.text1, fill: { color: i === 0 ? C.accent2 : (i % 2 ? C.background1 : C.background2) }, fontSize: o.fontSize || 14, valign: 'middle', margin: [0.04, 0.08, 0.04, 0.08] } }))), Object.assign({ border: { type: 'solid', pt: 0.5, color: BORDE } }, o));
 const nota = (s, t, y = 4.98) => body(s, t, { x: 0.5, y, w: 8.6, h: 0.25, fontSize: 11, italic: true, color: C.text2 });
 const pasos = (s, lista, y0, dy) => lista.forEach(([n, t, d], i) => {
   const y = y0 + i * dy;
@@ -72,7 +78,7 @@ s.addShape(pres.ShapeType.roundRect, { x: 0.6, y: 0.5, w: 3.5, h: 1.2, rectRadiu
 s.addImage({ path: LOGO, x: 0.72, y: 0.6, w: 3.26, h: 1.0, altText: 'Logo de la Universidad Tecnológica del Perú' });
 s.addText('Proyecto final: orientate.pe', { placeholder: 'title' });
 body(s, 'Chatbot con citas, robot RPA y panel en tiempo real, en contenedores con CI/CD', { x: 0.6, y: 2.8, w: 8.8, h: 0.4, fontSize: 18, italic: true, color: C.accent3 });
-body(s, [{ text: 'GRUPO 6: ', options: { bold: true } }, { text: 'Vilcamiche Chávez, Gian Carlo · Aranibar Cabrera, Alvaro Jose', options: { breakLine: true } }, { text: 'Docente: ', options: { bold: true } }, { text: 'López Uribe, Roosevelt Vladimir', options: { breakLine: true } }, { text: 'Herramientas de Desarrollo Profesional TIC · Sección 48774 · Ciclo 2026-II' }], { x: 0.6, y: 3.65, w: 8.8, h: 1.1, fontSize: 15, color: C.background1, paraSpaceAfter: 4 });
+body(s, [{ text: 'GRUPO 6: ', options: { bold: true } }, { text: 'Vilcamiche Chávez, Gian Carlo · Aranibar Cabrera, Alvaro Jose', options: { breakLine: true } }, { text: 'Docente: ', options: { bold: true } }, { text: 'López Uribe, Roosevelt Vladimir', options: { breakLine: true } }, { text: 'Herramientas de Desarrollo Profesional TIC · Sección 48774 · Ciclo 2026-II', options: { breakLine: true } }, { text: 'Repositorio: ', options: { bold: true } }, { text: REPO }], { x: 0.6, y: 3.55, w: 8.8, h: 1.4, fontSize: 15, color: C.background1, paraSpaceAfter: 4 });
 s.addNotes('Presentamos el proyecto final. Partimos de la TA4 y la convertimos en una solución completa para orientate.pe, un centro de orientación vocacional ficticio: un chatbot que agenda citas, un robot que valida socios en SUNAT y un panel que muestra todo en vivo.');
 
 // 2. Problema
@@ -152,7 +158,8 @@ imagen(s, cap('panel_socios'), 3.0, 1.2, 6.5, 3.75, 'Socios en SUNAT con alerta'
 s = add('CONTENT', 'Cada cambio se prueba y se publica solo', 'GitHub Actions corre en cada push. Primero prueba el chatbot y el panel en paralelo; solo si ambos pasan, construye la imagen Docker, la levanta, comprueba que responde y la publica en GitHub Packages. Así una versión con errores nunca se publica. La última ejecución pasó en 1 minuto 25 segundos.');
 imagen(s, cap('github_actions'), 0.5, 1.15, 5.6, 3.85, 'Pipeline de CI/CD en GitHub Actions', 2049 / 1230);
 
-[['Chatbot', '22 pruebas y flujo igual al código'], ['Panel', 'pyflakes y 4 pruebas con pytest'], ['Docker', 'Construye, levanta y publica la imagen']].forEach(([t, d], i) => card(s, 6.35, 1.2 + i * 1.25, 3.15, 1.1, t, d, { size: 13.5, titleSize: 15, textY: 0.45 }));
+[['Chatbot', '22 pruebas y flujo igual al código'], ['Panel', 'pyflakes y 4 pruebas con pytest'], ['Docker', 'Construye, levanta y publica la imagen']].forEach(([t, d], i) => card(s, 6.35, 1.2 + i * 1.2, 3.15, 1.05, t, d, { size: 13.5, titleSize: 15, textY: 0.45 }));
+body(s, REPO + '/actions', { x: 6.35, y: 4.8, w: 3.15, h: 0.25, fontSize: 11, color: C.text2 });
 
 // 12. Contenedores
 s = add('CONTENT', 'Un comando levanta todo el sistema', 'docker-compose.yml define tres servicios en la misma red. Las versiones de las imágenes están fijadas para que el entorno sea igual en cualquier PC. El túnel es un perfil opcional, porque solo hace falta para Telegram. En Windows, Iniciar_PF.bat hace lo mismo y además vuelve a crear el túnel.');
@@ -190,7 +197,7 @@ s.addNotes('Cerramos con estas ideas. Lo más valioso fue integrar las piezas y 
 // 18. Gracias
 s = pres.addSlide({ masterName: 'COVER' });
 s.addText('¡Gracias!', { placeholder: 'title' });
-body(s, 'Preguntas · github.com/giancarlovilch/final-hdpr', { x: 0.6, y: 2.8, w: 8.8, h: 0.5, fontSize: 20, color: C.accent3 });
+body(s, 'Preguntas · ' + REPO, { x: 0.6, y: 2.8, w: 8.8, h: 0.5, fontSize: 20, color: C.accent3 });
 s.addNotes('Agradecemos la atención y abrimos espacio para preguntas. El código está en el repositorio.');
 
 (async () => {

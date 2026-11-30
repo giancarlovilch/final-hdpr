@@ -1,6 +1,6 @@
 ## 1. Datos generales
 
-Proponemos un chatbot de Telegram que agenda citas y confirma por correo, conectado a un robot RPA que valida socios en SUNAT y a un panel en Streamlit, todo en contenedores con CI/CD.
+Proponemos un chatbot de Telegram que agenda citas y confirma por correo, conectado a un robot RPA que valida socios en SUNAT y a un panel en Streamlit, todo en contenedores con CI/CD. El código está en [https://github.com/giancarlovilch/final-hdpr](https://github.com/giancarlovilch/final-hdpr).
 
 | Campo | Detalle |
 | --- | --- |

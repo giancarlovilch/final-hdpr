@@ -17,6 +17,8 @@ Este informe documenta el diseño y la implementación de un prototipo que autom
 
 La solución integra tres ejes temáticos del curso: automatización de procesos con RPA y bots, IA generativa con prompt engineering, y contenedores con un pipeline de CI/CD. Además, ofrece una interfaz de visualización en Streamlit.
 
+Todo el código fuente, el pipeline y esta documentación están en el repositorio público [https://github.com/giancarlovilch/final-hdpr](https://github.com/giancarlovilch/final-hdpr).
+
 ### 1.1 Contexto
 
 orientate.pe atiende a postulantes que buscan carrera y universidad. Ofrece tres servicios: test vocacional (S/ 60), asesoría individual de postulación (S/ 90) y taller de entrevista de admisión (S/ 120). Trabaja con universidades y empresas socias, cuya situación en SUNAT debe estar al día.
@@ -229,10 +231,11 @@ El impacto más visible para el negocio es la detección temprana de riesgos: en
 
 ### 8.2 Encender el sistema
 
-1. Abre Docker Desktop y espera *Engine running*.
-2. Ejecuta `PF\Iniciar_PF.bat`. Levanta el túnel, n8n y el panel, y abre `localhost:5678` y `localhost:8501`.
-3. En n8n, despublica el flujo de la TA4 y publica **orientate.pe - Chatbot con citas (PF)**.
-4. Escribe al bot en Telegram: «quiero agendar una cita».
+1. Descarga el código: `git clone https://github.com/giancarlovilch/final-hdpr.git`.
+2. Abre Docker Desktop y espera *Engine running*.
+3. Ejecuta `Iniciar_PF.bat`. Levanta el túnel, n8n y el panel, y abre `localhost:5678` y `localhost:8501`.
+4. En n8n, importa `n8n/orientate_pe_pf.json` si es la primera vez, despublica el flujo de la TA4 y publica **orientate.pe - Chatbot con citas (PF)**.
+5. Escribe al bot en Telegram: «quiero agendar una cita».
 
 Alternativa con Docker Compose: `docker compose up -d --build`, y `docker compose --profile tunel up -d` para incluir el túnel.
 
@@ -274,7 +277,8 @@ Escribe el RUC en la primera fila libre del Excel de socios, ciérralo y ejecuta
 
 | Archivo o carpeta | Contenido |
 | --- | --- |
-| `Codigo/` | Copia del repositorio: n8n, panel, robot de UiPath, Docker Compose y pipeline |
+| `Codigo/` | Copia del repositorio [github.com/giancarlovilch/final-hdpr](https://github.com/giancarlovilch/final-hdpr): n8n, panel, robot de UiPath, Docker Compose y pipeline |
 | `Propuesta_Inicial_Grupo6.pdf` | Propuesta de proyecto inicial |
-| `Presentacion_PF_Grupo6.pptx` | Presentación para la sustentación |
+| `Presentacion_PF_Grupo6.pptx` y `Presentacion_PF_Grupo6_BN.pptx` | Presentación para la sustentación, a color y en blanco y negro |
+| `Guion_Video_PF_Grupo6.md` | Guion del video de 5 minutos |
 | `Capturas/` y `Diagramas/` | Imágenes usadas en este informe |
