@@ -87,9 +87,9 @@ s = add('CONTENT', 'Cinco objetivos medibles guían el prototipo', 'Cada objetiv
 table(s, [['Objetivo', 'Meta'], ['Responder consultas por Telegram', 'Sin asesor, en menos de 10 s'], ['Agendar citas con IA', 'En 1 a 3 mensajes, sin turnos inválidos'], ['Validar socios en SUNAT con UiPath', '20 o más RUC sin digitación'], ['Panel que se actualiza solo', 'Cita visible en 15 s o menos'], ['Contenedores con CI/CD', 'Pruebas e imagen en cada cambio']], { x: 0.5, y: 1.3, w: 9, colW: [4.6, 4.4], rowH: 0.52, fontSize: 15 });
 
 // 4. Historia
-s = add('CONTENT', 'Lucía agenda su cita sola, en tres mensajes', 'Lucía es un personaje de ejemplo. Escribe como hablaría con una persona; Gemini entiende el mensaje y el sistema valida el turno. La conversación es la de nuestras pruebas, resumida.');
+s = add('CONTENT', hay('telegram_cita') ? 'El postulante agenda solo, por Telegram' : 'Lucía agenda su cita sola, en tres mensajes', 'Lucía es un personaje de ejemplo. Escribe como hablaría con una persona; Gemini entiende el mensaje y el sistema valida el turno. La conversación es la de nuestras pruebas, resumida.');
 if (hay('telegram_cita')) {
-  imagen(s, cap('telegram_cita'), 0.5, 1.2, 4.4, 3.75, 'Reserva de una cita por Telegram', 0.5);
+  imagen(s, cap('telegram_cita'), 0.5, 1.15, 2.4, 3.85, 'Reserva de una cita por Telegram', 588 / 1280);
 } else {
   const burbuja = (texto, y, h, mia) => {
     const x = mia ? 1.6 : 0.5, w = mia ? 3.3 : 4.4;
@@ -102,8 +102,8 @@ if (hay('telegram_cita')) {
   burbuja('test vocacional el martes a las 10 am', 2.87, 0.36, true);
   burbuja('¡Listo, Gian! Código: OP-20261201-001. Test vocacional (S/ 60), martes 1 de diciembre, 10:00 a. m. Te envié la confirmación por correo.', 3.31, 0.85, false);
 }
-bullets(s, ['Gemini convierte «el martes a las 10 am» en 2026-12-01 y 10:00', 'Recuerda lo que Lucía ya dijo durante 30 minutos', 'Si el turno está ocupado, sugiere los libres más cercanos', 'La cita queda en Excel y le llega un correo'], { x: 5.3, y: 1.3, w: 4.2, h: 3.4, fontSize: 16 });
-nota(s, 'Prueba real del 29 de noviembre de 2026. Empresa, precios y cita ficticios.');
+bullets(s, hay('telegram_cita') ? ['Gemini convierte «para el sábado 10am» en 2026-12-05 y 10:00', 'Si falta un dato, lo pide: aquí, el nombre', 'Recuerda lo que ya se dijo durante 30 minutos', 'Si el turno está ocupado, sugiere los libres más cercanos', 'La cita queda en Excel y llega un correo'] : ['Gemini convierte «el martes a las 10 am» en 2026-12-01 y 10:00', 'Recuerda lo que Lucía ya dijo durante 30 minutos', 'Si el turno está ocupado, sugiere los libres más cercanos', 'La cita queda en Excel y le llega un correo'], hay('telegram_cita') ? { x: 3.2, y: 1.4, w: 6.3, h: 3.4, fontSize: 17 } : { x: 5.3, y: 1.3, w: 4.2, h: 3.4, fontSize: 16 });
+nota(s, hay('telegram_cita') ? 'Reserva real por Telegram del 29 de noviembre de 2026. Empresa, precios y cita ficticios.' : 'Prueba real del 29 de noviembre de 2026. Empresa, precios y cita ficticios.');
 
 // 4b. Correo de confirmacion
 if (hay('correo')) {
