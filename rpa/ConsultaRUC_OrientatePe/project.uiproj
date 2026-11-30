@@ -1,0 +1,6 @@
+{
+  "Name": "ConsultaRUC_OrientatePe",
+  "ProjectType": "Process",
+  "Description": "TA4 Grupo 6 - Consulta RUC SUNAT de aliados de orientate.pe (empresa ficticia)",
+  "MainFile": "Main.xaml"
+}

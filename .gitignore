@@ -1,0 +1,14 @@
+# Datos reales de citas (tienen nombres y correos): no se suben
+datos/citas.xlsx
+datos/~$*
+# Python y herramientas
+__pycache__/
+.pytest_cache/
+*.pyc
+.venv/
+# UiPath
+rpa/**/.local/
+rpa/**/.objects/
+rpa/**/~$*
+# Secretos
+.env

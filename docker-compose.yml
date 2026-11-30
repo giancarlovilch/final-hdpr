@@ -1,0 +1,59 @@
+# orientate.pe - Proyecto final (Grupo 6)
+# Levanta n8n (chatbot y citas) y el panel de Streamlit con un solo comando:
+#   docker compose up -d --build
+# Con el tunel de Cloudflare para Telegram (perfil opcional):
+#   docker compose --profile tunel up -d
+# Requisitos: la red n8n-net y el volumen n8n_data ya existen (los creo la TA4).
+name: orientate-pe
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.46.4
+    container_name: n8n
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      WEBHOOK_URL: ${WEBHOOK_URL:-http://localhost:5678/}
+      N8N_PROXY_HOPS: "1"
+      N8N_RESTRICT_FILE_ACCESS_TO: /files/ruc;/files/pf
+      GENERIC_TIMEZONE: America/Lima
+      TZ: America/Lima
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ${SOCIOS_DIR:-../Parte1_RPA/ConsultaRUC_OrientatePe}:/files/ruc:ro   # Excel de socios (UiPath)
+      - ./datos:/files/pf                                                     # Excel de citas
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5678/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  dashboard:
+    build: ./dashboard
+    image: orientate-dashboard:latest
+    container_name: orientate-dashboard
+    ports:
+      - "127.0.0.1:8501:8501"
+    volumes:
+      - ${SOCIOS_DIR:-../Parte1_RPA/ConsultaRUC_OrientatePe}:/datos/socios:ro
+      - ./datos:/datos/pf:ro
+    restart: unless-stopped
+
+  tunel:
+    image: cloudflare/cloudflared:2026.10.7
+    container_name: n8n-tunnel
+    profiles: ["tunel"]
+    command: tunnel --no-autoupdate --url http://n8n:5678
+    depends_on:
+      - n8n
+    restart: unless-stopped
+
+volumes:
+  n8n_data:
+    external: true
+
+networks:
+  default:
+    name: n8n-net
+    external: true

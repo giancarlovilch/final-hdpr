@@ -1,0 +1,80 @@
+# CI/CD de orientate.pe (Proyecto final, Grupo 6)
+# En cada push o pull request: prueba el chatbot y el panel, valida Docker Compose,
+# construye la imagen del panel y la prueba levantada. En main, además la publica en GitHub Packages.
+name: CI/CD orientate.pe
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  chatbot:
+    name: Pruebas del chatbot (n8n)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pruebas de la lógica de citas
+        run: node n8n/pruebas_citas.js
+      - name: El flujo de n8n coincide con el código fuente
+        run: |
+          node n8n/construir_flujo.js
+          git diff --exit-code n8n/orientate_pe_pf.json || (echo "Regenera el flujo con: node n8n/construir_flujo.js" && exit 1)
+
+  panel:
+    name: Pruebas del panel (Streamlit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: dashboard/requirements.txt
+      - name: Instalar dependencias
+        run: pip install -r dashboard/requirements.txt pytest pyflakes
+      - name: Revisión estática
+        run: python -m pyflakes dashboard/app.py dashboard/datos.py
+      - name: Pruebas unitarias
+        working-directory: dashboard
+        run: python -m pytest -q
+
+  docker:
+    name: Imagen Docker y despliegue
+    needs: [chatbot, panel]
+    runs-on: ubuntu-latest
+    env:
+      IMAGEN: ghcr.io/${{ github.repository_owner }}/orientate-dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar docker-compose.yml
+        run: docker compose config --quiet
+      - name: Construir la imagen del panel
+        run: docker build -t orientate-dashboard:ci dashboard
+      - name: Prueba de humo (levantar el contenedor con datos de ejemplo)
+        run: |
+          mkdir -p /tmp/pf && cp datos/citas_plantilla.xlsx /tmp/pf/citas.xlsx
+          docker run -d --name panel -p 8501:8501 \
+            -v "$PWD/rpa/ConsultaRUC_OrientatePe:/datos/socios:ro" -v /tmp/pf:/datos/pf:ro \
+            orientate-dashboard:ci
+          for i in $(seq 1 30); do curl -fs http://localhost:8501/_stcore/health && break; sleep 2; done
+          curl -fs http://localhost:8501/_stcore/health
+          curl -fs http://localhost:8501/ > /dev/null
+          docker logs panel 2>&1 | tee panel.log
+          ! grep -q "Traceback" panel.log
+      - name: Publicar la imagen en GitHub Packages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag orientate-dashboard:ci "$IMAGEN:latest"
+          docker tag orientate-dashboard:ci "$IMAGEN:${GITHUB_SHA::7}"
+          docker push "$IMAGEN:latest"
+          docker push "$IMAGEN:${GITHUB_SHA::7}"

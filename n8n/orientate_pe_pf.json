@@ -1,0 +1,748 @@
+[
+  {
+    "id": "OrientatePF2026A",
+    "name": "orientate.pe - Chatbot con citas (PF)",
+    "active": false,
+    "nodes": [
+      {
+        "id": "n01",
+        "name": "Telegram: recibir mensaje",
+        "type": "n8n-nodes-base.telegramTrigger",
+        "typeVersion": 1.2,
+        "position": [
+          0,
+          300
+        ],
+        "credentials": {
+          "telegramApi": {
+            "id": "rSxb9t6SfyWGdRR6",
+            "name": "Telegram account"
+          }
+        },
+        "parameters": {
+          "updates": [
+            "message"
+          ],
+          "additionalFields": {}
+        }
+      },
+      {
+        "id": "n02",
+        "name": "Excel socios: leer archivo",
+        "type": "n8n-nodes-base.readWriteFile",
+        "typeVersion": 1,
+        "position": [
+          220,
+          300
+        ],
+        "parameters": {
+          "fileSelector": "/files/ruc/Excel_Entrada_RUC_OrientatePe.xlsx",
+          "options": {}
+        }
+      },
+      {
+        "id": "n03",
+        "name": "Excel socios: extraer filas",
+        "type": "n8n-nodes-base.extractFromFile",
+        "typeVersion": 1,
+        "position": [
+          440,
+          300
+        ],
+        "parameters": {
+          "operation": "xlsx",
+          "options": {
+            "sheetName": "RUC_Entrada",
+            "headerRow": true
+          }
+        }
+      },
+      {
+        "id": "n04",
+        "name": "Decidir ruta",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          660,
+          300
+        ],
+        "parameters": {
+          "jsCode": "// Logica de preguntas frecuentes y socios (viene de la TA4; en el PF se usa dentro del nodo \"Decidir ruta\").\n// Todos los datos de orientate.pe son ficticios (caso de estudio academico).\nconst FAQ = [\n  { tema: 'saludo', claves: ['hola', 'buenas', 'buenos dias', 'buenas tardes', 'buenas noches', 'start', 'menu', 'ayuda'],\n    respuesta: 'Soy el asistente de orientate.pe, un centro de orientación vocacional y admisión (empresa ficticia, caso académico). Puedo informarte sobre servicios, precios, horarios, sede, test vocacional, requisitos de postulación, citas y el estado en SUNAT de entidades de nuestra lista.' },\n  { tema: 'servicios', claves: ['servicio', 'servicios', 'que ofrecen', 'que hacen', 'asesoria', 'asesorias', 'taller', 'talleres'],\n    respuesta: 'Ofrecemos test vocacional, asesoría individual de postulación y talleres de preparación para entrevistas de admisión.' },\n  { tema: 'precios', claves: ['precio', 'precios', 'costo', 'costos', 'cuesta', 'cuestan', 'cuanto', 'tarifa', 'tarifas', 'pagar', 'pago'],\n    respuesta: 'Precios de orientate.pe: test vocacional S/ 60; asesoría individual S/ 90 por sesión; taller de entrevista S/ 120. Aceptamos efectivo, tarjeta y transferencia.' },\n  { tema: 'horarios', claves: ['horario', 'horarios', 'hora', 'horas', 'atienden', 'abren', 'cierran', 'sabado', 'domingo'],\n    respuesta: 'Atendemos de lunes a viernes de 9:00 a. m. a 7:00 p. m. y los sábados de 9:00 a. m. a 1:00 p. m. Los domingos no atendemos.' },\n  { tema: 'sede', claves: ['sede', 'sedes', 'ubicacion', 'ubicados', 'ubicado', 'direccion', 'donde', 'local', 'llegar'],\n    respuesta: 'Nuestra única sede está en Av. Ejemplo 123, Lima (dirección ficticia). También damos asesorías virtuales.' },\n  { tema: 'test_vocacional', claves: ['test', 'vocacional', 'vocacion', 'que carrera', 'que estudiar', 'no se que'],\n    respuesta: 'El test vocacional dura unos 45 minutos e incluye una devolución de resultados con un asesor. Te ayuda a comparar carreras según tus intereses y habilidades.' },\n  { tema: 'requisitos', claves: ['requisito', 'requisitos', 'documento', 'documentos', 'postular', 'postulacion', 'matricula'],\n    respuesta: 'En general, las universidades suelen pedir DNI y constancia o certificado de estudios secundarios. Cada universidad define sus requisitos, así que confírmalos en su web oficial; un asesor puede ayudarte a revisarlos.' },\n  { tema: 'universidades', claves: ['universidad', 'universidades', 'examen', 'admision', 'vacantes', 'pension', 'pensiones', 'beca', 'becas'],\n    respuesta: 'No tenemos fechas de examen, vacantes ni pensiones oficiales de cada universidad; consúltalas en su web oficial. Un asesor de orientate.pe puede ayudarte a comparar opciones y a buscar becas.' },\n  { tema: 'citas', claves: ['cita', 'citas', 'agendar', 'reservar', 'separar', 'contacto', 'telefono', 'whatsapp', 'asesor'],\n    respuesta: 'Puedes agendar aquí mismo por Telegram: escribe «quiero agendar una cita» y te pediré tu nombre, correo, servicio, fecha y hora. La confirmación te llega por correo.' },\n];\n\n// Nombres cortos o comerciales; las entidades y sus datos se leen del Excel en cada mensaje.\nconst ALIAS = {\n  '20100047218': ['bcp', 'banco de credito'], '20100053455': ['interbank'], '20100130204': ['bbva'],\n  '20100043140': ['scotiabank'], '20155945860': ['pucp', 'la catolica'], '20107798049': ['ulima'],\n  '20100113610': ['backus'], '20100190797': ['gloria'], '20100017491': ['integratel', 'telefonica'],\n  '20467534026': ['claro', 'america movil'], '20106897914': ['entel'], '20341841357': ['latam'],\n  '20100128056': ['saga falabella', 'saga', 'falabella'], '20100070970': ['spsa'], '20337564373': ['ripley'],\n  '20389230724': ['sodimac'], '20508565934': ['tottus'], '20462509236': ['utp'],\n};\n\nconst normalizar = (t) => (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ\\s]/g, ' ').replace(/\\s+/g, ' ').trim();\n\nfunction buscarFaq(mensaje) {\n  const texto = ` ${normalizar(mensaje)} `;\n  let mejor = null;\n  let mejorPuntaje = 0;\n  for (const item of FAQ) {\n    const puntaje = item.claves.filter((clave) => texto.includes(` ${clave} `)).length;\n    if (puntaje > mejorPuntaje) {\n      mejor = item;\n      mejorPuntaje = puntaje;\n    }\n  }\n  // Un precio de una universidad no es un precio de orientate.pe: se deriva a su web oficial.\n  if (mejor && mejor.tema === 'precios') {\n    const universidades = FAQ.find((item) => item.tema === 'universidades');\n    if (universidades.claves.some((clave) => texto.includes(` ${clave} `))) return universidades;\n  }\n  return mejor;\n}\n\nconst PREGUNTA_ESTADO = ['activa', 'activo', 'habida', 'habido', 'ruc', 'sunat', 'estado', 'condicion', 'baja', 'formal', 'valida', 'vigente', 'conoces', 'registrada', 'registrado', 'existe', 'socio', 'socia', 'aliado', 'aliada', 'convenio', 'trabajan', 'trabajas'];\nconst PIDE_LISTA = ['activa', 'activas', 'activo', 'activos', 'habida', 'habidas', 'registrada', 'registradas', 'lista', 'listado'];\nconst MENCIONA_EMPRESAS = ['empresa', 'empresas', 'entidad', 'entidades'];\nconst MENCIONA_UNIVERSIDADES = ['universidad', 'universidades'];\nconst PIDE_SOCIOS = ['trabajan', 'trabajas', 'socio', 'socios', 'socia', 'socias', 'aliado', 'aliados', 'aliada', 'aliadas', 'convenio', 'convenios', 'alianza', 'alianzas'];\nconst AVISO_CASO = 'orientate.pe es un caso académico; estas alianzas son un supuesto del caso.';\nconst MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];\nconst incluye = (texto, clave) => texto.includes(` ${clave} `);\n// \"esta la UTP?\" pregunta si es socia; una duda de admision o de ubicacion sigue yendo a la tabla FAQ.\nconst PREGUNTA_PRESENCIA = ['esta', 'estan', 'tienen', 'tiene', 'hay', 'figura'];\nconst PIDE_DATO_SUNAT = ['activa', 'activo', 'habida', 'habido', 'baja', 'vigente', 'estado', 'ruc', 'sunat', 'condicion', 'formal', 'valida'];\nconst OTRO_TEMA = ['examen', 'examenes', 'vacantes', 'pension', 'pensiones', 'beca', 'becas', 'costo', 'costos', 'cuesta', 'cuestan', 'precio', 'precios', 'admision', 'fecha', 'fechas', 'donde', 'horario', 'requisitos'];\nconst sinConectores = (texto) => texto.replace(/ (de|del|la|el|los|las)(?= )/g, '');\nconst SUFIJOS = / (sociedad anonima abierta|sociedad anonima cerrada|sociedad anonima|s a a|s a c|s a|saa|sac|sa|s r l|srl|e i r l|eirl)( .*)?$/;\n\nconst femenino0 = (tipo) => (tipo[0] === 'socio' ? 'activos' : 'activas');\n\nfunction fechaTexto(valor) {\n  const m = String(valor || '').match(/(\\d{4})-(\\d{2})-(\\d{2})/);\n  return m ? `${Number(m[3])} de ${MESES.at(Number(m[2]) - 1)} de ${m[1]}` : 'la última revisión';\n}\n\n// Cada fila del Excel con consulta OK es una entidad; una fila nueva se reconoce sin tocar este codigo.\nfunction cargarEntidades(filas) {\n  return filas.map((f) => ({\n    ruc: String(f.RUC || '').trim(), razonSocial: String(f.RazonSocial || '').trim(), estado: String(f.EstadoContribuyente || '').trim(),\n    condicion: String(f.CondicionDomicilio || '').trim(), fecha: f.FechaConsulta, consulta: f.EstadoConsulta,\n  })).filter((e) => /^\\d{11}$/.test(e.ruc) && e.razonSocial && e.consulta === 'OK').map((e) => {\n    const nombre = normalizar(e.razonSocial).replace(SUFIJOS, '').trim();\n    return Object.assign(e, { claves: (ALIAS[e.ruc] || []).concat(nombre.length >= 4 ? [nombre] : []) });\n  });\n}\n\n// Respuesta sobre una entidad o sobre la lista; null si el mensaje no trata de eso. No afirma ningun convenio.\nfunction consultarEntidades(mensaje, entidades) {\n  const texto = ` ${normalizar(mensaje)} `;\n  const ruc = (texto.match(/\\b\\d{11}\\b/) || [])[0];\n  const preguntaEstado = PREGUNTA_ESTADO.some((clave) => incluye(texto, clave));\n  const preguntaPresencia = PREGUNTA_PRESENCIA.some((clave) => incluye(texto, clave)) && !PIDE_DATO_SUNAT.some((clave) => incluye(texto, clave)) && !OTRO_TEMA.some((clave) => incluye(texto, clave));\n  const textoNombre = sinConectores(texto);\n  const entidad = entidades.find((e) => e.ruc === ruc) || (preguntaEstado || preguntaPresencia ? entidades.find((e) => e.claves.some((clave) => incluye(textoNombre, sinConectores(` ${clave} `).trim()))) : null);\n  const preguntaSocio = PIDE_SOCIOS.some((clave) => incluye(texto, clave));\n  if (entidad && (preguntaSocio || preguntaPresencia)) return `Sí, ${entidad.razonSocial} (RUC ${entidad.ruc}) está en nuestra lista de socios y figura en SUNAT como ${entidad.estado} y ${entidad.condicion}, según la consulta del ${fechaTexto(entidad.fecha)}. ${AVISO_CASO}`;\n  if (entidad) return `Según la consulta a SUNAT del ${fechaTexto(entidad.fecha)}, ${entidad.razonSocial} (RUC ${entidad.ruc}) figura como ${entidad.estado} y ${entidad.condicion}. Para el dato actual, revisa Consulta RUC en el portal de SUNAT.`;\n  if (ruc) return `El RUC ${ruc} no está en la lista que revisamos. Puedes consultarlo en Consulta RUC, en el portal de SUNAT.`;\n\n  const hablaUniversidades = MENCIONA_UNIVERSIDADES.some((c) => incluye(texto, c));\n  const hablaEmpresas = MENCIONA_EMPRESAS.some((c) => incluye(texto, c));\n  const pideEstado = PIDE_LISTA.some((c) => incluye(texto, c));\n  const soloSocios = preguntaSocio && !hablaUniversidades && !hablaEmpresas;\n  if (!((hablaUniversidades || hablaEmpresas) && (pideEstado || preguntaSocio)) && !soloSocios) return null;\n  if (!entidades.length) return 'Por ahora no pude revisar la lista. Intenta de nuevo en unos minutos.';\n\n  const activas = entidades.filter((e) => e.estado === 'ACTIVO');\n  const esUniversidad = (e) => normalizar(e.razonSocial).includes('universidad');\n  const grupo = hablaUniversidades ? activas.filter(esUniversidad) : (hablaEmpresas && preguntaSocio ? activas.filter((e) => !esUniversidad(e)) : activas);\n  const tipo = hablaUniversidades ? ['universidad', 'universidades'] : (preguntaSocio && !hablaEmpresas ? ['socio', 'socios'] : ['empresa', 'empresas']);\n  if (!grupo.length) return `Por ahora no hay ${tipo[1]} ${femenino0(tipo)} en nuestra lista.`;\n  const nombres = grupo.slice(0, 5).map((e) => e.razonSocial).join('; ').replace(/\\.$/, '');\n  const femenino = tipo[0] !== 'socio';\n  const cuantas = grupo.length === 1 ? `${femenino ? 'esta' : 'este'} ${tipo[0]}` : `${femenino ? 'estas' : 'estos'} ${Math.min(grupo.length, 5)} ${tipo[1]}`;\n  const mas = grupo.length > 5 ? ` Y muchas más: son ${grupo.length} en total. Pregúntame por una en particular, por su nombre o RUC.` : '';\n  if (preguntaSocio) return `Trabajamos con ${cuantas}: ${nombres}.${mas} ${AVISO_CASO}`;\n  const fecha = fechaTexto(grupo.map((e) => String(e.fecha || '')).sort().pop());\n  return `Según la última consulta a SUNAT (${fecha}), ${cuantas} ${grupo.length === 1 ? 'está activa' : 'están activas'}: ${nombres}.${mas}`;\n}\n\n// Logica de citas de orientate.pe (proyecto final, Grupo 6).\n// Servicios, precios y horarios son ficticios (caso de estudio academico).\nconst SERVICIOS = {\n  test_vocacional: { nombre: 'Test vocacional', precio: 60, minutos: 45 },\n  asesoria_individual: { nombre: 'Asesoría individual de postulación', precio: 90, minutos: 60 },\n  taller_entrevista: { nombre: 'Taller de entrevista de admisión', precio: 120, minutos: 60 },\n};\n// Turnos de una hora: lunes a viernes de 9:00 a 18:00 (ultimo turno), sabado de 9:00 a 12:00. Domingo cerrado.\nconst TURNOS = { 1: [9, 18], 2: [9, 18], 3: [9, 18], 4: [9, 18], 5: [9, 18], 6: [9, 12] };\nconst DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];\nconst MESES_C = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];\nconst MAX_DIAS = 60;\nconst VIGENCIA_MIN = 30;\nconst COLUMNAS = ['Codigo', 'FechaRegistro', 'Nombre', 'Correo', 'Servicio', 'Precio', 'Fecha', 'Hora', 'Estado', 'Canal'];\n\nconst norm = (t) => (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9@.\\s]/g, ' ').replace(/\\s+/g, ' ').trim();\nconst dos = (n) => String(n).padStart(2, '0');\n\n// Peru no usa horario de verano: la hora de Lima es UTC-5.\nfunction ahoraLima(ms) {\n  const d = new Date((ms === undefined ? Date.now() : ms) - 5 * 3600 * 1000);\n  return { fecha: `${d.getUTCFullYear()}-${dos(d.getUTCMonth() + 1)}-${dos(d.getUTCDate())}`, hora: d.getUTCHours(), minuto: d.getUTCMinutes(), dia: d.getUTCDay(), texto: `${d.getUTCFullYear()}-${dos(d.getUTCMonth() + 1)}-${dos(d.getUTCDate())} ${dos(d.getUTCHours())}:${dos(d.getUTCMinutes())}` };\n}\nconst diaSemana = (fecha) => new Date(`${fecha}T12:00:00Z`).getUTCDay();\nconst sumarDias = (fecha, n) => { const d = new Date(`${fecha}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };\nconst diasEntre = (a, b) => Math.round((new Date(`${b}T12:00:00Z`) - new Date(`${a}T12:00:00Z`)) / 86400000);\nconst fechaLarga = (fecha) => { const [y, m, d] = fecha.split('-').map(Number); return `${DIAS[diaSemana(fecha)]} ${d} de ${MESES_C[m - 1]}`; };\nconst horaTexto = (hora) => { const h = Number(hora.slice(0, 2)); return `${h > 12 ? h - 12 : h}:${hora.slice(3)} ${h < 12 ? 'a. m.' : 'p. m.'}`; };\n\n// ¿El mensaje inicia, continua o cancela una reserva?\nconst PALABRAS_RESERVA = ['agendar', 'agenda', 'agendame', 'reservar', 'reserva', 'reservame', 'separar', 'separame', 'programar', 'cita', 'citas', 'turno', 'turnos'];\nconst PALABRAS_PRECIO = ['cuanto', 'cuesta', 'cuestan', 'precio', 'precios', 'costo', 'costos', 'tarifa'];\nconst PALABRAS_CANCELAR = ['cancelar', 'cancela', 'cancelo', 'salir', 'olvidalo', 'ya no'];\nconst AFIRMACIONES = ['si', 'si quiero', 'si por favor', 'claro', 'dale', 'ok', 'quiero agendar', 'si deseo', 'deseo agendar'];\nfunction decidirRuta(texto, pendiente) {\n  const t = ` ${norm(texto)} `;\n  const tiene = (lista) => lista.some((p) => t.includes(` ${p} `));\n  if (pendiente && tiene(PALABRAS_CANCELAR)) return 'cancelar';\n  if (pendiente) return 'cita';\n  if (AFIRMACIONES.includes(t.trim())) return 'cita';\n  const reserva = tiene(PALABRAS_RESERVA);\n  const verbo = tiene(['agendar', 'agendame', 'reservar', 'reservame', 'separar', 'separame', 'programar', 'quiero', 'deseo', 'necesito']);\n  if (reserva && (verbo || !tiene(PALABRAS_PRECIO))) return 'cita';\n  // Un correo o una hora concreta (\"a las 10\", \"4 pm\") solo tienen sentido para reservar.\n  if (/[\\w.+-]+@[\\w-]+\\.[\\w.]+/.test(texto || '')) return 'cita';\n  if (/ a las \\d{1,2}\\b| \\d{1,2}(:\\d{2})? ?(am|pm|a m|p m) /.test(t)) return 'cita';\n  return 'faq';\n}\n\nfunction pendienteVigente(p, ms) {\n  if (!p || !p.ts) return null;\n  return ((ms === undefined ? Date.now() : ms) - p.ts) / 60000 <= VIGENCIA_MIN ? p : null;\n}\n\n// Lee la respuesta de Gemini; si no llega (cuota, error) usa una extraccion basica por patrones.\nfunction leerExtraccion(textoIA, mensaje, hoy) {\n  const vacio = { nombre: null, correo: null, servicio: null, fecha: null, hora: null };\n  const m = String(textoIA || '').match(/\\{[\\s\\S]*\\}/);\n  if (m) {\n    try { return Object.assign(vacio, JSON.parse(m[0]), { origen: 'ia' }); } catch (e) { /* sigue al respaldo */ }\n  }\n  const t = String(mensaje || '');\n  const correo = (t.match(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/) || [])[0] || null;\n  const iso = t.match(/\\b(\\d{4})-(\\d{2})-(\\d{2})\\b/);\n  const dm = t.match(/\\b(\\d{1,2})\\/(\\d{1,2})(?:\\/(\\d{4}))?\\b/);\n  const fecha = iso ? iso[0] : (dm ? `${dm[3] || hoy.slice(0, 4)}-${dos(dm[2])}-${dos(dm[1])}` : (/\\bmañana\\b/i.test(t) ? sumarDias(hoy, 1) : null));\n  const hm = [...t.matchAll(/\\b(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm|a\\.\\s?m\\.|p\\.\\s?m\\.)?(?![\\d/])/gi)].find((x) => x[2] || x[3]);\n  let hora = null;\n  if (hm) {\n    let h = Number(hm[1]);\n    if (hm[3] && /p/i.test(hm[3]) && h < 12) h += 12;\n    hora = `${dos(h)}:${hm[2] || '00'}`;\n  }\n  const n = norm(t);\n  const servicio = /test|vocacion/.test(n) ? 'test_vocacional' : (/entrevista|taller/.test(n) ? 'taller_entrevista' : (/asesoria|postulacion/.test(n) ? 'asesoria_individual' : null));\n  return Object.assign(vacio, { correo, fecha, hora, servicio, origen: 'respaldo' });\n}\n\nfunction combinar(anterior, nuevo) {\n  const r = Object.assign({ nombre: null, correo: null, servicio: null, fecha: null, hora: null }, anterior || {});\n  for (const k of Object.keys(r)) {\n    const v = nuevo && nuevo[k];\n    if (v !== null && v !== undefined && String(v).trim() !== '' && String(v).toLowerCase() !== 'null') r[k] = String(v).trim();\n  }\n  if (r.correo) r.correo = r.correo.toLowerCase();\n  if (r.hora && /^\\d{1,2}:\\d{2}$/.test(r.hora)) r.hora = dos(r.hora.split(':')[0]) + ':' + r.hora.split(':')[1];\n  return r;\n}\n\nconst ocupadas = (citas, fecha) => citas.filter((c) => c.Fecha === fecha && c.Estado !== 'Cancelada').map((c) => c.Hora);\nfunction turnosLibres(citas, fecha, ahora) {\n  const rango = TURNOS[diaSemana(fecha)];\n  if (!rango) return [];\n  const tomadas = ocupadas(citas, fecha);\n  const libres = [];\n  for (let h = rango[0]; h <= rango[1]; h++) {\n    const hora = `${dos(h)}:00`;\n    if (fecha === ahora.fecha && h <= ahora.hora) continue;\n    if (!tomadas.includes(hora)) libres.push(hora);\n  }\n  return libres;\n}\n// Hasta 6 turnos libres, los mas cercanos a la hora pedida, en orden.\nfunction listaHoras(libres, pedida) {\n  const ref = pedida ? Number(pedida.slice(0, 2)) : 0;\n  const cerca = (h) => Math.abs(Number(h.slice(0, 2)) - ref);\n  const elegidos = pedida ? libres.slice().sort((a, b) => cerca(a) - cerca(b)).slice(0, 6).sort() : libres.slice(0, 6);\n  return elegidos.map(horaTexto).join(', ');\n}\n\n// Revisa los datos combinados. Devuelve los datos limpios y, si falta algo, el mensaje que se le envia al postulante.\nfunction validar(datos, citas, ahora) {\n  const d = Object.assign({}, datos);\n  const problemas = [];\n  const faltan = [];\n  let sugeridas = false;\n  if (!d.nombre || d.nombre.length < 3) { d.nombre = null; faltan.push('tu nombre completo'); }\n  if (d.correo && !/^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$/.test(d.correo)) { problemas.push(`El correo \"${d.correo}\" no parece válido.`); d.correo = null; }\n  if (!d.correo) faltan.push('tu correo electrónico');\n  if (d.servicio && !SERVICIOS[d.servicio]) d.servicio = null;\n  if (!d.servicio) faltan.push('el servicio (test vocacional, asesoría individual o taller de entrevista)');\n  if (d.fecha && !/^\\d{4}-\\d{2}-\\d{2}$/.test(d.fecha)) d.fecha = null;\n  if (d.fecha) {\n    const dif = diasEntre(ahora.fecha, d.fecha);\n    if (dif < 0) { problemas.push('Esa fecha ya pasó.'); d.fecha = null; } else if (dif > MAX_DIAS) { problemas.push(`Solo agendamos con hasta ${MAX_DIAS} días de anticipación.`); d.fecha = null; } else if (!TURNOS[diaSemana(d.fecha)]) { problemas.push('Los domingos no atendemos.'); d.fecha = null; d.hora = null; } else if (!turnosLibres(citas, d.fecha, ahora).length) { problemas.push(`El ${fechaLarga(d.fecha)} ya no tiene turnos libres.`); d.fecha = null; d.hora = null; }\n  }\n  if (!d.fecha) faltan.push('la fecha');\n  if (d.hora && !/^\\d{2}:\\d{2}$/.test(d.hora)) d.hora = null;\n  if (d.fecha && d.hora) {\n    const libres = turnosLibres(citas, d.fecha, ahora);\n    if (!libres.includes(d.hora)) {\n      const rango = TURNOS[diaSemana(d.fecha)];\n      const h = Number(d.hora.slice(0, 2));\n      const motivo = d.hora.slice(3) !== '00' ? 'Los turnos empiezan en punto.' : (h < rango[0] || h > rango[1] ? `Ese día atendemos turnos de ${horaTexto(dos(rango[0]) + ':00')} a ${horaTexto(dos(rango[1]) + ':00')}.` : (ocupadas(citas, d.fecha).includes(d.hora) ? `El turno de las ${horaTexto(d.hora)} ya está ocupado.` : 'Ese turno ya pasó.'));\n      problemas.push(`${motivo} Turnos libres el ${fechaLarga(d.fecha)}: ${listaHoras(libres, d.hora)}`);\n      d.hora = null;\n      sugeridas = true;\n    }\n  }\n  if (!d.hora) faltan.push(d.fecha && !sugeridas ? `la hora (libres: ${listaHoras(turnosLibres(citas, d.fecha, ahora))})` : 'la hora');\n  if (!faltan.length) return { completa: true, datos: d };\n  const mensaje = [\n    ...problemas,\n    faltan.length === 1 && sugeridas ? 'Elige uno de esos turnos y la agendo.' : `Para agendar tu cita me falta: ${faltan.join('; ')}.`,\n    faltan.length > 1 ? 'Puedes enviarlo todo en un mensaje, por ejemplo: «Soy Ana Torres, ana@correo.com, test vocacional el lunes a las 10 am».' : '',\n    'Escribe «cancelar» si ya no deseas agendar.',\n  ].filter(Boolean).join('\\n');\n  return { completa: false, datos: d, mensaje };\n}\n\nconst INTRO_RESERVA = 'Claro, agendemos tu cita en orientate.pe.\\nServicios: test vocacional (S/ 60), asesoría individual de postulación (S/ 90) y taller de entrevista (S/ 120).\\nTurnos de 1 hora: lunes a viernes de 9:00 a. m. a 6:00 p. m. y sábados de 9:00 a. m. a 12:00 p. m.\\n\\n';\n\nfunction crearCita(datos, citas, ahora) {\n  const s = SERVICIOS[datos.servicio];\n  const numero = citas.filter((c) => c.Codigo).length + 1;\n  return {\n    Codigo: `OP-${datos.fecha.replace(/-/g, '')}-${String(numero).padStart(3, '0')}`,\n    FechaRegistro: ahora.texto,\n    Nombre: datos.nombre,\n    Correo: datos.correo,\n    Servicio: s.nombre,\n    Precio: s.precio,\n    Fecha: datos.fecha,\n    Hora: datos.hora,\n    Estado: 'Confirmada',\n    Canal: 'Telegram',\n  };\n}\n\nfunction mensajeConfirmacion(cita) {\n  return `¡Listo, ${cita.Nombre.split(' ')[0]}! Tu cita quedó agendada.\\n\\nCódigo: ${cita.Codigo}\\nServicio: ${cita.Servicio} (S/ ${cita.Precio})\\nFecha: ${fechaLarga(cita.Fecha)}, ${horaTexto(cita.Hora)}\\nSede: Av. Ejemplo 123, Lima (dirección ficticia)\\n\\nTe envié la confirmación a ${cita.Correo}. Caso académico: la cita y el precio son ficticios.`;\n}\n\nfunction correoHtml(cita) {\n  return `<div style=\"font-family:Arial,sans-serif;max-width:520px;color:#222\">\n<h2 style=\"color:#B5122E;margin-bottom:4px\">orientate.pe</h2>\n<p>Hola ${cita.Nombre}:</p>\n<p>Tu cita quedó confirmada. Estos son los datos:</p>\n<table style=\"border-collapse:collapse\">\n<tr><td style=\"padding:4px 12px 4px 0\"><b>Código</b></td><td>${cita.Codigo}</td></tr>\n<tr><td style=\"padding:4px 12px 4px 0\"><b>Servicio</b></td><td>${cita.Servicio}</td></tr>\n<tr><td style=\"padding:4px 12px 4px 0\"><b>Precio</b></td><td>S/ ${cita.Precio}</td></tr>\n<tr><td style=\"padding:4px 12px 4px 0\"><b>Fecha</b></td><td>${fechaLarga(cita.Fecha)}</td></tr>\n<tr><td style=\"padding:4px 12px 4px 0\"><b>Hora</b></td><td>${horaTexto(cita.Hora)}</td></tr>\n<tr><td style=\"padding:4px 12px 4px 0\"><b>Sede</b></td><td>Av. Ejemplo 123, Lima (dirección ficticia)</td></tr>\n</table>\n<p>Llega 10 minutos antes y trae tu DNI. Si no puedes asistir, escríbenos por Telegram.</p>\n<p style=\"color:#777;font-size:12px\">Correo automático de un proyecto académico (UTP, Grupo 6). orientate.pe es una empresa ficticia.</p>\n</div>`;\n}\n\n// Decide si el mensaje es una reserva de cita o una consulta (FAQ y socios de la TA4).\nconst mensaje = $('Telegram: recibir mensaje').first().json.message || {};\nconst texto = mensaje.text || '';\nconst chatId = mensaje.chat ? mensaje.chat.id : null;\nconst estado = $getWorkflowStaticData('global');\nif (!estado.pendientes) estado.pendientes = {};\nconst pendiente = pendienteVigente(estado.pendientes[chatId]);\nif (!pendiente) delete estado.pendientes[chatId];\nconst ruta = decidirRuta(texto, pendiente);\nconst ahora = ahoraLima();\n\nif (ruta === 'cancelar') {\n  delete estado.pendientes[chatId];\n  return [{ json: { ruta: 'consulta', chatId, pregunta: texto, usarIA: false, tema: 'cita_cancelada', respuestaBase: '',\n    respuestaDirecta: 'Listo, cancelé la reserva. Si quieres agendar más adelante, escribe «quiero agendar una cita».' }, pairedItem: { item: 0 } }];\n}\nif (ruta === 'cita') {\n  return [{ json: { ruta: 'cita', chatId, pregunta: texto, hoy: ahora.fecha,\n    hoyTexto: `${fechaLarga(ahora.fecha)} de ${ahora.fecha.slice(0, 4)} (${ahora.fecha}), ${ahora.texto.slice(11)} en Lima`,\n    pendienteJson: JSON.stringify(pendiente ? pendiente.datos : {}), nuevaReserva: !pendiente }, pairedItem: { item: 0 } }];\n}\nconst entidades = cargarEntidades($input.all().map((item) => item.json));\nconst respuestaEntidades = consultarEntidades(texto, entidades);\nconst encontrada = respuestaEntidades ? null : buscarFaq(texto);\nreturn [{ json: {\n  ruta: 'consulta', chatId, pregunta: texto,\n  usarIA: Boolean(encontrada),\n  tema: respuestaEntidades ? 'consulta_ruc' : (encontrada ? encontrada.tema : 'no_entendido'),\n  respuestaBase: encontrada ? encontrada.respuesta : '',\n  respuestaDirecta: respuestaEntidades || 'Disculpa, no entendí tu consulta o no está relacionada con orientate.pe. Puedo ayudarte con servicios, precios, horarios, sede, test vocacional, requisitos de postulación, citas y el estado en SUNAT de entidades de nuestra lista.',\n}, pairedItem: { item: 0 } }];\n"
+        }
+      },
+      {
+        "id": "n05",
+        "name": "¿Quiere agendar una cita?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          880,
+          300
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "combinator": "and",
+            "conditions": [
+              {
+                "id": "c1",
+                "leftValue": "={{ $json.ruta }}",
+                "rightValue": "cita",
+                "operator": {
+                  "type": "string",
+                  "operation": "equals"
+                }
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "n10",
+        "name": "¿Requiere redacción con IA?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          1100,
+          560
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "combinator": "and",
+            "conditions": [
+              {
+                "id": "c2",
+                "leftValue": "={{ $json.usarIA }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "n11",
+        "name": "IA: redactar respuesta con la FAQ",
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "typeVersion": 1.7,
+        "position": [
+          1320,
+          460
+        ],
+        "parameters": {
+          "promptType": "define",
+          "text": "=Eres el asistente virtual de orientate.pe, un centro privado de orientación vocacional y admisión universitaria en Perú. Atiendes a postulantes con un tono cercano y claro, en español.\n\nReglas:\n- Usa SOLO la información de DATOS. No agregues precios, fechas, direcciones ni requisitos que no aparezcan ahí.\n- Responde en un máximo de 3 oraciones, en texto simple.\n- No hagas preguntas de cierre: otro mensaje se encarga de eso.\n\nPREGUNTA DEL POSTULANTE: {{ $json.pregunta }}\nDATOS: {{ $json.respuestaBase }}",
+          "batching": {}
+        }
+      },
+      {
+        "id": "n12",
+        "name": "Modelo Gemini (FAQ)",
+        "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+        "typeVersion": 1,
+        "position": [
+          1320,
+          680
+        ],
+        "credentials": {
+          "googlePalmApi": {
+            "id": "dGAdCrMHD3aYrZDV",
+            "name": "Google Gemini(PaLM) Api account"
+          }
+        },
+        "parameters": {
+          "modelName": "models/gemini-3.5-flash-lite",
+          "options": {
+            "temperature": 0.3
+          }
+        }
+      },
+      {
+        "id": "n13",
+        "name": "Telegram: enviar respuesta",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          1640,
+          460
+        ],
+        "credentials": {
+          "telegramApi": {
+            "id": "rSxb9t6SfyWGdRR6",
+            "name": "Telegram account"
+          }
+        },
+        "parameters": {
+          "chatId": "={{ $('Decidir ruta').item.json.chatId }}",
+          "text": "={{ $json.text || $('Decidir ruta').item.json.respuestaBase }}",
+          "additionalFields": {
+            "appendAttribution": false
+          }
+        }
+      },
+      {
+        "id": "n14",
+        "name": "Telegram: respuesta directa",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          1320,
+          860
+        ],
+        "credentials": {
+          "telegramApi": {
+            "id": "rSxb9t6SfyWGdRR6",
+            "name": "Telegram account"
+          }
+        },
+        "parameters": {
+          "chatId": "={{ $('Decidir ruta').item.json.chatId }}",
+          "text": "={{ $('Decidir ruta').item.json.respuestaDirecta }}",
+          "additionalFields": {
+            "appendAttribution": false
+          }
+        }
+      },
+      {
+        "id": "n15",
+        "name": "Telegram: mensaje de cierre",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          1860,
+          660
+        ],
+        "credentials": {
+          "telegramApi": {
+            "id": "rSxb9t6SfyWGdRR6",
+            "name": "Telegram account"
+          }
+        },
+        "parameters": {
+          "chatId": "={{ $('Decidir ruta').item.json.chatId }}",
+          "text": "¿Deseas agendar una cita? Escribe «sí» y te ayudo. ¿O puedo ayudarte con otra consulta?",
+          "additionalFields": {
+            "appendAttribution": false
+          }
+        }
+      },
+      {
+        "id": "n20",
+        "name": "IA: extraer datos de la cita",
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "typeVersion": 1.7,
+        "position": [
+          1100,
+          40
+        ],
+        "onError": "continueRegularOutput",
+        "parameters": {
+          "promptType": "define",
+          "text": "=Eres el módulo de reservas de orientate.pe, un centro de orientación vocacional en Lima. Tu única tarea es extraer datos de un mensaje para agendar una cita. No respondes al postulante.\n\nHoy es {{ $json.hoyTexto }}.\nServicios válidos (usa exactamente la clave):\n- test_vocacional: test vocacional, test, descubrir carrera.\n- asesoria_individual: asesoría, asesoría de postulación, orientación personal.\n- taller_entrevista: taller, entrevista, preparación para entrevista.\n\nDatos que el postulante ya dio en mensajes anteriores: {{ $json.pendienteJson }}\nMensaje nuevo: \"\"\"{{ $json.pregunta }}\"\"\"\n\nDevuelve SOLO un objeto JSON con estas claves: nombre, correo, servicio, fecha, hora.\nReglas:\n1. Extrae solo lo que aparece en el mensaje nuevo. Si un dato no aparece, usa null. No inventes ni copies los datos anteriores.\n2. nombre: nombre y apellido de la persona, con mayúscula inicial. No confundas el nombre con el servicio.\n3. correo: en minúsculas, tal como lo escribió.\n4. servicio: una de las tres claves, o null.\n5. fecha: formato AAAA-MM-DD. Resuelve fechas relativas con la fecha de hoy: \"mañana\" es hoy + 1; \"el lunes\" es el próximo lunes después de hoy; \"el 15\" es el próximo día 15.\n6. hora: formato HH:MM en 24 horas. \"4 pm\" o \"4 de la tarde\" = \"16:00\"; \"10 am\" = \"10:00\"; \"mediodía\" = \"12:00\". Si solo dice \"en la mañana\" o \"en la tarde\", usa null.\n7. Si el mensaje corrige un dato anterior (\"mejor a las 11\"), devuelve el valor nuevo.\n8. Sin texto adicional, sin explicación y sin bloques de código.\n\nEjemplos (suponiendo que hoy es lunes 2026-12-07):\nMensaje: \"Hola, soy Ana Torres, quiero el test vocacional mañana a las 4 pm, mi correo es Ana.T@gmail.com\"\n{\"nombre\":\"Ana Torres\",\"correo\":\"ana.t@gmail.com\",\"servicio\":\"test_vocacional\",\"fecha\":\"2026-12-08\",\"hora\":\"16:00\"}\nMensaje: \"quiero agendar una cita\"\n{\"nombre\":null,\"correo\":null,\"servicio\":null,\"fecha\":null,\"hora\":null}\nMensaje: \"el viernes en la tarde para la entrevista\"\n{\"nombre\":null,\"correo\":null,\"servicio\":\"taller_entrevista\",\"fecha\":\"2026-12-11\",\"hora\":null}\nMensaje: \"mejor a las 11\"\n{\"nombre\":null,\"correo\":null,\"servicio\":null,\"fecha\":null,\"hora\":\"11:00\"}",
+          "batching": {}
+        }
+      },
+      {
+        "id": "n21",
+        "name": "Modelo Gemini (citas)",
+        "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+        "typeVersion": 1,
+        "position": [
+          1100,
+          240
+        ],
+        "credentials": {
+          "googlePalmApi": {
+            "id": "dGAdCrMHD3aYrZDV",
+            "name": "Google Gemini(PaLM) Api account"
+          }
+        },
+        "parameters": {
+          "modelName": "models/gemini-3.5-flash-lite",
+          "options": {
+            "temperature": 0
+          }
+        }
+      },
+      {
+        "id": "n22",
+        "name": "Excel citas: leer archivo",
+        "type": "n8n-nodes-base.readWriteFile",
+        "typeVersion": 1,
+        "position": [
+          1320,
+          40
+        ],
+        "parameters": {
+          "fileSelector": "/files/pf/citas.xlsx",
+          "options": {}
+        }
+      },
+      {
+        "id": "n23",
+        "name": "Excel citas: extraer filas",
+        "type": "n8n-nodes-base.extractFromFile",
+        "typeVersion": 1,
+        "position": [
+          1540,
+          40
+        ],
+        "alwaysOutputData": true,
+        "parameters": {
+          "operation": "xlsx",
+          "options": {
+            "sheetName": "Citas",
+            "headerRow": true
+          }
+        }
+      },
+      {
+        "id": "n24",
+        "name": "Validar y armar la cita",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1760,
+          40
+        ],
+        "parameters": {
+          "jsCode": "// Logica de citas de orientate.pe (proyecto final, Grupo 6).\n// Servicios, precios y horarios son ficticios (caso de estudio academico).\nconst SERVICIOS = {\n  test_vocacional: { nombre: 'Test vocacional', precio: 60, minutos: 45 },\n  asesoria_individual: { nombre: 'Asesoría individual de postulación', precio: 90, minutos: 60 },\n  taller_entrevista: { nombre: 'Taller de entrevista de admisión', precio: 120, minutos: 60 },\n};\n// Turnos de una hora: lunes a viernes de 9:00 a 18:00 (ultimo turno), sabado de 9:00 a 12:00. Domingo cerrado.\nconst TURNOS = { 1: [9, 18], 2: [9, 18], 3: [9, 18], 4: [9, 18], 5: [9, 18], 6: [9, 12] };\nconst DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];\nconst MESES_C = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];\nconst MAX_DIAS = 60;\nconst VIGENCIA_MIN = 30;\nconst COLUMNAS = ['Codigo', 'FechaRegistro', 'Nombre', 'Correo', 'Servicio', 'Precio', 'Fecha', 'Hora', 'Estado', 'Canal'];\n\nconst norm = (t) => (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9@.\\s]/g, ' ').replace(/\\s+/g, ' ').trim();\nconst dos = (n) => String(n).padStart(2, '0');\n\n// Peru no usa horario de verano: la hora de Lima es UTC-5.\nfunction ahoraLima(ms) {\n  const d = new Date((ms === undefined ? Date.now() : ms) - 5 * 3600 * 1000);\n  return { fecha: `${d.getUTCFullYear()}-${dos(d.getUTCMonth() + 1)}-${dos(d.getUTCDate())}`, hora: d.getUTCHours(), minuto: d.getUTCMinutes(), dia: d.getUTCDay(), texto: `${d.getUTCFullYear()}-${dos(d.getUTCMonth() + 1)}-${dos(d.getUTCDate())} ${dos(d.getUTCHours())}:${dos(d.getUTCMinutes())}` };\n}\nconst diaSemana = (fecha) => new Date(`${fecha}T12:00:00Z`).getUTCDay();\nconst sumarDias = (fecha, n) => { const d = new Date(`${fecha}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };\nconst diasEntre = (a, b) => Math.round((new Date(`${b}T12:00:00Z`) - new Date(`${a}T12:00:00Z`)) / 86400000);\nconst fechaLarga = (fecha) => { const [y, m, d] = fecha.split('-').map(Number); return `${DIAS[diaSemana(fecha)]} ${d} de ${MESES_C[m - 1]}`; };\nconst horaTexto = (hora) => { const h = Number(hora.slice(0, 2)); return `${h > 12 ? h - 12 : h}:${hora.slice(3)} ${h < 12 ? 'a. m.' : 'p. m.'}`; };\n\n// ¿El mensaje inicia, continua o cancela una reserva?\nconst PALABRAS_RESERVA = ['agendar', 'agenda', 'agendame', 'reservar', 'reserva', 'reservame', 'separar', 'separame', 'programar', 'cita', 'citas', 'turno', 'turnos'];\nconst PALABRAS_PRECIO = ['cuanto', 'cuesta', 'cuestan', 'precio', 'precios', 'costo', 'costos', 'tarifa'];\nconst PALABRAS_CANCELAR = ['cancelar', 'cancela', 'cancelo', 'salir', 'olvidalo', 'ya no'];\nconst AFIRMACIONES = ['si', 'si quiero', 'si por favor', 'claro', 'dale', 'ok', 'quiero agendar', 'si deseo', 'deseo agendar'];\nfunction decidirRuta(texto, pendiente) {\n  const t = ` ${norm(texto)} `;\n  const tiene = (lista) => lista.some((p) => t.includes(` ${p} `));\n  if (pendiente && tiene(PALABRAS_CANCELAR)) return 'cancelar';\n  if (pendiente) return 'cita';\n  if (AFIRMACIONES.includes(t.trim())) return 'cita';\n  const reserva = tiene(PALABRAS_RESERVA);\n  const verbo = tiene(['agendar', 'agendame', 'reservar', 'reservame', 'separar', 'separame', 'programar', 'quiero', 'deseo', 'necesito']);\n  if (reserva && (verbo || !tiene(PALABRAS_PRECIO))) return 'cita';\n  // Un correo o una hora concreta (\"a las 10\", \"4 pm\") solo tienen sentido para reservar.\n  if (/[\\w.+-]+@[\\w-]+\\.[\\w.]+/.test(texto || '')) return 'cita';\n  if (/ a las \\d{1,2}\\b| \\d{1,2}(:\\d{2})? ?(am|pm|a m|p m) /.test(t)) return 'cita';\n  return 'faq';\n}\n\nfunction pendienteVigente(p, ms) {\n  if (!p || !p.ts) return null;\n  return ((ms === undefined ? Date.now() : ms) - p.ts) / 60000 <= VIGENCIA_MIN ? p : null;\n}\n\n// Lee la respuesta de Gemini; si no llega (cuota, error) usa una extraccion basica por patrones.\nfunction leerExtraccion(textoIA, mensaje, hoy) {\n  const vacio = { nombre: null, correo: null, servicio: null, fecha: null, hora: null };\n  const m = String(textoIA || '').match(/\\{[\\s\\S]*\\}/);\n  if (m) {\n    try { return Object.assign(vacio, JSON.parse(m[0]), { origen: 'ia' }); } catch (e) { /* sigue al respaldo */ }\n  }\n  const t = String(mensaje || '');\n  const correo = (t.match(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/) || [])[0] || null;\n  const iso = t.match(/\\b(\\d{4})-(\\d{2})-(\\d{2})\\b/);\n  const dm = t.match(/\\b(\\d{1,2})\\/(\\d{1,2})(?:\\/(\\d{4}))?\\b/);\n  const fecha = iso ? iso[0] : (dm ? `${dm[3] || hoy.slice(0, 4)}-${dos(dm[2])}-${dos(dm[1])}` : (/\\bmañana\\b/i.test(t) ? sumarDias(hoy, 1) : null));\n  const hm = [...t.matchAll(/\\b(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm|a\\.\\s?m\\.|p\\.\\s?m\\.)?(?![\\d/])/gi)].find((x) => x[2] || x[3]);\n  let hora = null;\n  if (hm) {\n    let h = Number(hm[1]);\n    if (hm[3] && /p/i.test(hm[3]) && h < 12) h += 12;\n    hora = `${dos(h)}:${hm[2] || '00'}`;\n  }\n  const n = norm(t);\n  const servicio = /test|vocacion/.test(n) ? 'test_vocacional' : (/entrevista|taller/.test(n) ? 'taller_entrevista' : (/asesoria|postulacion/.test(n) ? 'asesoria_individual' : null));\n  return Object.assign(vacio, { correo, fecha, hora, servicio, origen: 'respaldo' });\n}\n\nfunction combinar(anterior, nuevo) {\n  const r = Object.assign({ nombre: null, correo: null, servicio: null, fecha: null, hora: null }, anterior || {});\n  for (const k of Object.keys(r)) {\n    const v = nuevo && nuevo[k];\n    if (v !== null && v !== undefined && String(v).trim() !== '' && String(v).toLowerCase() !== 'null') r[k] = String(v).trim();\n  }\n  if (r.correo) r.correo = r.correo.toLowerCase();\n  if (r.hora && /^\\d{1,2}:\\d{2}$/.test(r.hora)) r.hora = dos(r.hora.split(':')[0]) + ':' + r.hora.split(':')[1];\n  return r;\n}\n\nconst ocupadas = (citas, fecha) => citas.filter((c) => c.Fecha === fecha && c.Estado !== 'Cancelada').map((c) => c.Hora);\nfunction turnosLibres(citas, fecha, ahora) {\n  const rango = TURNOS[diaSemana(fecha)];\n  if (!rango) return [];\n  const tomadas = ocupadas(citas, fecha);\n  const libres = [];\n  for (let h = rango[0]; h <= rango[1]; h++) {\n    const hora = `${dos(h)}:00`;\n    if (fecha === ahora.fecha && h <= ahora.hora) continue;\n    if (!tomadas.includes(hora)) libres.push(hora);\n  }\n  return libres;\n}\n// Hasta 6 turnos libres, los mas cercanos a la hora pedida, en orden.\nfunction listaHoras(libres, pedida) {\n  const ref = pedida ? Number(pedida.slice(0, 2)) : 0;\n  const cerca = (h) => Math.abs(Number(h.slice(0, 2)) - ref);\n  const elegidos = pedida ? libres.slice().sort((a, b) => cerca(a) - cerca(b)).slice(0, 6).sort() : libres.slice(0, 6);\n  return elegidos.map(horaTexto).join(', ');\n}\n\n// Revisa los datos combinados. Devuelve los datos limpios y, si falta algo, el mensaje que se le envia al postulante.\nfunction validar(datos, citas, ahora) {\n  const d = Object.assign({}, datos);\n  const problemas = [];\n  const faltan = [];\n  let sugeridas = false;\n  if (!d.nombre || d.nombre.length < 3) { d.nombre = null; faltan.push('tu nombre completo'); }\n  if (d.correo && !/^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$/.test(d.correo)) { problemas.push(`El correo \"${d.correo}\" no parece válido.`); d.correo = null; }\n  if (!d.correo) faltan.push('tu correo electrónico');\n  if (d.servicio && !SERVICIOS[d.servicio]) d.servicio = null;\n  if (!d.servicio) faltan.push('el servicio (test vocacional, asesoría individual o taller de entrevista)');\n  if (d.fecha && !/^\\d{4}-\\d{2}-\\d{2}$/.test(d.fecha)) d.fecha = null;\n  if (d.fecha) {\n    const dif = diasEntre(ahora.fecha, d.fecha);\n    if (dif < 0) { problemas.push('Esa fecha ya pasó.'); d.fecha = null; } else if (dif > MAX_DIAS) { problemas.push(`Solo agendamos con hasta ${MAX_DIAS} días de anticipación.`); d.fecha = null; } else if (!TURNOS[diaSemana(d.fecha)]) { problemas.push('Los domingos no atendemos.'); d.fecha = null; d.hora = null; } else if (!turnosLibres(citas, d.fecha, ahora).length) { problemas.push(`El ${fechaLarga(d.fecha)} ya no tiene turnos libres.`); d.fecha = null; d.hora = null; }\n  }\n  if (!d.fecha) faltan.push('la fecha');\n  if (d.hora && !/^\\d{2}:\\d{2}$/.test(d.hora)) d.hora = null;\n  if (d.fecha && d.hora) {\n    const libres = turnosLibres(citas, d.fecha, ahora);\n    if (!libres.includes(d.hora)) {\n      const rango = TURNOS[diaSemana(d.fecha)];\n      const h = Number(d.hora.slice(0, 2));\n      const motivo = d.hora.slice(3) !== '00' ? 'Los turnos empiezan en punto.' : (h < rango[0] || h > rango[1] ? `Ese día atendemos turnos de ${horaTexto(dos(rango[0]) + ':00')} a ${horaTexto(dos(rango[1]) + ':00')}.` : (ocupadas(citas, d.fecha).includes(d.hora) ? `El turno de las ${horaTexto(d.hora)} ya está ocupado.` : 'Ese turno ya pasó.'));\n      problemas.push(`${motivo} Turnos libres el ${fechaLarga(d.fecha)}: ${listaHoras(libres, d.hora)}`);\n      d.hora = null;\n      sugeridas = true;\n    }\n  }\n  if (!d.hora) faltan.push(d.fecha && !sugeridas ? `la hora (libres: ${listaHoras(turnosLibres(citas, d.fecha, ahora))})` : 'la hora');\n  if (!faltan.length) return { completa: true, datos: d };\n  const mensaje = [\n    ...problemas,\n    faltan.length === 1 && sugeridas ? 'Elige uno de esos turnos y la agendo.' : `Para agendar tu cita me falta: ${faltan.join('; ')}.`,\n    faltan.length > 1 ? 'Puedes enviarlo todo en un mensaje, por ejemplo: «Soy Ana Torres, ana@correo.com, test vocacional el lunes a las 10 am».' : '',\n    'Escribe «cancelar» si ya no deseas agendar.',\n  ].filter(Boolean).join('\\n');\n  return { completa: false, datos: d, mensaje };\n}\n\nconst INTRO_RESERVA = 'Claro, agendemos tu cita en orientate.pe.\\nServicios: test vocacional (S/ 60), asesoría individual de postulación (S/ 90) y taller de entrevista (S/ 120).\\nTurnos de 1 hora: lunes a viernes de 9:00 a. m. a 6:00 p. m. y sábados de 9:00 a. m. a 12:00 p. m.\\n\\n';\n\nfunction crearCita(datos, citas, ahora) {\n  const s = SERVICIOS[datos.servicio];\n  const numero = citas.filter((c) => c.Codigo).length + 1;\n  return {\n    Codigo: `OP-${datos.fecha.replace(/-/g, '')}-${String(numero).padStart(3, '0')}`,\n    FechaRegistro: ahora.texto,\n    Nombre: datos.nombre,\n    Correo: datos.correo,\n    Servicio: s.nombre,\n    Precio: s.precio,\n    Fecha: datos.fecha,\n    Hora: datos.hora,\n    Estado: 'Confirmada',\n    Canal: 'Telegram',\n  };\n}\n\nfunction mensajeConfirmacion(cita) {\n  return `¡Listo, ${cita.Nombre.split(' ')[0]}! Tu cita quedó agendada.\\n\\nCódigo: ${cita.Codigo}\\nServicio: ${cita.Servicio} (S/ ${cita.Precio})\\nFecha: ${fechaLarga(cita.Fecha)}, ${horaTexto(cita.Hora)}\\nSede: Av. Ejemplo 123, Lima (dirección ficticia)\\n\\nTe envié la confirmación a ${cita.Correo}. Caso académico: la cita y el precio son ficticios.`;\n}\n\nfunction correoHtml(cita) {\n  return `<div style=\"font-family:Arial,sans-serif;max-width:520px;color:#222\">\n<h2 style=\"color:#B5122E;margin-bottom:4px\">orientate.pe</h2>\n<p>Hola ${cita.Nombre}:</p>\n<p>Tu cita quedó confirmada. Estos son los datos:</p>\n<table style=\"border-collapse:collapse\">\n<tr><td style=\"padding:4px 12px 4px 0\"><b>Código</b></td><td>${cita.Codigo}</td></tr>\n<tr><td style=\"padding:4px 12px 4px 0\"><b>Servicio</b></td><td>${cita.Servicio}</td></tr>\n<tr><td style=\"padding:4px 12px 4px 0\"><b>Precio</b></td><td>S/ ${cita.Precio}</td></tr>\n<tr><td style=\"padding:4px 12px 4px 0\"><b>Fecha</b></td><td>${fechaLarga(cita.Fecha)}</td></tr>\n<tr><td style=\"padding:4px 12px 4px 0\"><b>Hora</b></td><td>${horaTexto(cita.Hora)}</td></tr>\n<tr><td style=\"padding:4px 12px 4px 0\"><b>Sede</b></td><td>Av. Ejemplo 123, Lima (dirección ficticia)</td></tr>\n</table>\n<p>Llega 10 minutos antes y trae tu DNI. Si no puedes asistir, escríbenos por Telegram.</p>\n<p style=\"color:#777;font-size:12px\">Correo automático de un proyecto académico (UTP, Grupo 6). orientate.pe es una empresa ficticia.</p>\n</div>`;\n}\n\n// Junta lo que extrajo Gemini con lo que el postulante ya habia dado, valida el turno y arma la cita.\nconst r = $('Decidir ruta').first().json;\nconst salidaIA = $('IA: extraer datos de la cita').first().json || {};\nconst citas = $input.all().map((item) => item.json).filter((c) => c.Codigo);\nconst ahora = ahoraLima();\nconst estado = $getWorkflowStaticData('global');\nif (!estado.pendientes) estado.pendientes = {};\nconst anterior = estado.pendientes[r.chatId] ? estado.pendientes[r.chatId].datos : {};\nconst extraido = leerExtraccion(salidaIA.text, r.pregunta, ahora.fecha);\nconst datos = combinar(anterior, extraido);\nconst v = validar(datos, citas, ahora);\n// La bienvenida solo se muestra si el primer mensaje no trajo ningun dato.\nconst sinDatos = ['nombre', 'correo', 'servicio', 'fecha', 'hora'].every((k) => !extraido[k]);\nconst base = { chatId: r.chatId, origen: extraido.origen, datos: v.datos };\nif (!v.completa) {\n  estado.pendientes[r.chatId] = { datos: v.datos, ts: Date.now() };\n  return [{ json: Object.assign(base, { completa: false, respuesta: (r.nuevaReserva && sinDatos ? INTRO_RESERVA : '') + v.mensaje }), pairedItem: { item: 0 } }];\n}\ndelete estado.pendientes[r.chatId];\nconst cita = crearCita(v.datos, citas, ahora);\nconst filas = citas.map((c) => Object.fromEntries(COLUMNAS.map((k) => [k, c[k] === undefined ? '' : c[k]]))).concat([cita]);\nreturn [{ json: Object.assign(base, { completa: true, cita, filas, respuesta: mensajeConfirmacion(cita),\n  asunto: `orientate.pe – Cita confirmada ${cita.Codigo}`, html: correoHtml(cita) }), pairedItem: { item: 0 } }];\n"
+        }
+      },
+      {
+        "id": "n25",
+        "name": "¿Cita completa?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          1980,
+          40
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "combinator": "and",
+            "conditions": [
+              {
+                "id": "c3",
+                "leftValue": "={{ $json.completa }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "n26",
+        "name": "Preparar filas",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2200,
+          -100
+        ],
+        "parameters": {
+          "jsCode": "// Una fila por cita para escribir el Excel completo.\nreturn $input.first().json.filas.map((fila) => ({ json: fila }));"
+        }
+      },
+      {
+        "id": "n27",
+        "name": "Excel citas: convertir",
+        "type": "n8n-nodes-base.convertToFile",
+        "typeVersion": 1.1,
+        "position": [
+          2420,
+          -100
+        ],
+        "parameters": {
+          "operation": "xlsx",
+          "options": {
+            "fileName": "citas.xlsx",
+            "sheetName": "Citas"
+          }
+        }
+      },
+      {
+        "id": "n28",
+        "name": "Excel citas: guardar",
+        "type": "n8n-nodes-base.readWriteFile",
+        "typeVersion": 1,
+        "position": [
+          2640,
+          -100
+        ],
+        "parameters": {
+          "operation": "write",
+          "fileName": "/files/pf/citas.xlsx",
+          "options": {}
+        }
+      },
+      {
+        "id": "n29",
+        "name": "Correo: enviar confirmación",
+        "type": "n8n-nodes-base.emailSend",
+        "typeVersion": 2.1,
+        "position": [
+          2860,
+          -100
+        ],
+        "executeOnce": true,
+        "onError": "continueRegularOutput",
+        "credentials": {
+          "smtp": {
+            "id": "T3aaMimo0kkYUO8F",
+            "name": "SMTP account"
+          }
+        },
+        "parameters": {
+          "fromEmail": "orientate.pe <mysoloboticas@gmail.com>",
+          "toEmail": "={{ $('Validar y armar la cita').first().json.cita.Correo }}",
+          "subject": "={{ $('Validar y armar la cita').first().json.asunto }}",
+          "emailFormat": "html",
+          "html": "={{ $('Validar y armar la cita').first().json.html }}",
+          "options": {
+            "appendAttribution": false
+          }
+        }
+      },
+      {
+        "id": "n30",
+        "name": "Telegram: confirmar cita",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          3080,
+          -100
+        ],
+        "credentials": {
+          "telegramApi": {
+            "id": "rSxb9t6SfyWGdRR6",
+            "name": "Telegram account"
+          }
+        },
+        "parameters": {
+          "chatId": "={{ $('Validar y armar la cita').first().json.chatId }}",
+          "text": "={{ $('Validar y armar la cita').first().json.respuesta }}",
+          "additionalFields": {
+            "appendAttribution": false
+          }
+        },
+        "executeOnce": true
+      },
+      {
+        "id": "n31",
+        "name": "Telegram: pedir datos que faltan",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          2200,
+          160
+        ],
+        "credentials": {
+          "telegramApi": {
+            "id": "rSxb9t6SfyWGdRR6",
+            "name": "Telegram account"
+          }
+        },
+        "parameters": {
+          "chatId": "={{ $('Validar y armar la cita').first().json.chatId }}",
+          "text": "={{ $('Validar y armar la cita').first().json.respuesta }}",
+          "additionalFields": {
+            "appendAttribution": false
+          }
+        }
+      },
+      {
+        "id": "n40",
+        "name": "Nota del flujo",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -60,
+          -260
+        ],
+        "parameters": {
+          "width": 900,
+          "height": 230,
+          "content": "## orientate.pe - Chatbot con citas (Proyecto final, Grupo 6)\n1. Telegram recibe el mensaje y n8n lee el Excel de socios que actualiza el robot de UiPath.\n2. **Decidir ruta**: si el postulante quiere una cita, va arriba; si pregunta otra cosa, va abajo (FAQ y socios, como en la TA4).\n3. **Citas**: Gemini extrae nombre, correo, servicio, fecha y hora; el código valida el turno en el Excel de citas. Si falta algo, lo pide y recuerda lo ya dicho (30 min).\n4. Con la cita completa: guarda el Excel de citas, envía el correo de confirmación y responde por Telegram.\nCaso académico: empresa, precios y alianzas ficticios."
+        }
+      }
+    ],
+    "connections": {
+      "Telegram: recibir mensaje": {
+        "main": [
+          [
+            {
+              "node": "Excel socios: leer archivo",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Excel socios: leer archivo": {
+        "main": [
+          [
+            {
+              "node": "Excel socios: extraer filas",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Excel socios: extraer filas": {
+        "main": [
+          [
+            {
+              "node": "Decidir ruta",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Decidir ruta": {
+        "main": [
+          [
+            {
+              "node": "¿Quiere agendar una cita?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "¿Quiere agendar una cita?": {
+        "main": [
+          [
+            {
+              "node": "IA: extraer datos de la cita",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "¿Requiere redacción con IA?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "¿Requiere redacción con IA?": {
+        "main": [
+          [
+            {
+              "node": "IA: redactar respuesta con la FAQ",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Telegram: respuesta directa",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "IA: redactar respuesta con la FAQ": {
+        "main": [
+          [
+            {
+              "node": "Telegram: enviar respuesta",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Telegram: enviar respuesta": {
+        "main": [
+          [
+            {
+              "node": "Telegram: mensaje de cierre",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Telegram: respuesta directa": {
+        "main": [
+          [
+            {
+              "node": "Telegram: mensaje de cierre",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Modelo Gemini (FAQ)": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "IA: redactar respuesta con la FAQ",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Modelo Gemini (citas)": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "IA: extraer datos de la cita",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "IA: extraer datos de la cita": {
+        "main": [
+          [
+            {
+              "node": "Excel citas: leer archivo",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Excel citas: leer archivo": {
+        "main": [
+          [
+            {
+              "node": "Excel citas: extraer filas",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Excel citas: extraer filas": {
+        "main": [
+          [
+            {
+              "node": "Validar y armar la cita",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Validar y armar la cita": {
+        "main": [
+          [
+            {
+              "node": "¿Cita completa?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "¿Cita completa?": {
+        "main": [
+          [
+            {
+              "node": "Preparar filas",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Telegram: pedir datos que faltan",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Preparar filas": {
+        "main": [
+          [
+            {
+              "node": "Excel citas: convertir",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Excel citas: convertir": {
+        "main": [
+          [
+            {
+              "node": "Excel citas: guardar",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Excel citas: guardar": {
+        "main": [
+          [
+            {
+              "node": "Correo: enviar confirmación",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Correo: enviar confirmación": {
+        "main": [
+          [
+            {
+              "node": "Telegram: confirmar cita",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "staticData": null,
+    "pinData": {}
+  }
+]
