@@ -3,6 +3,8 @@
 const fs = require('fs');
 const path = require('path');
 
+// Identificador estable de webhook por nodo (n8n lo necesita para registrar la URL en Telegram).
+const webhookId = (nombre) => { const h = require('crypto').createHash('md5').update('orientate-pf:' + nombre).digest('hex'); return [h.slice(0, 8), h.slice(8, 12), '4' + h.slice(13, 16), '8' + h.slice(17, 20), h.slice(20, 32)].join('-'); };
 const leer = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
 // Solo las funciones y constantes: sin el bloque de prueba de n8n ni module.exports.
 const libreria = (f) => leer(f).replace(/\/\/ Inicio-n8n[\s\S]*?\/\/ Fin-n8n\n?/, '').replace(/\nif \(typeof module !== 'undefined'\)[^\n]*\n?/, '\n').trim();
@@ -113,14 +115,14 @@ Mensaje: "mejor a las 11"
 {"nombre":null,"correo":null,"servicio":null,"fecha":null,"hora":"11:00"}`;
 
 const telegram = (id, name, x, y, chatId, text, extra) => Object.assign({
-  id, name, type: 'n8n-nodes-base.telegram', typeVersion: 1.2, position: [x, y], credentials: CRED_TELEGRAM,
+  id, name, webhookId: webhookId(name), type: 'n8n-nodes-base.telegram', typeVersion: 1.2, position: [x, y], credentials: CRED_TELEGRAM,
   parameters: { chatId, text, additionalFields: { appendAttribution: false } },
 }, extra || {});
 const DR = "$('Decidir ruta').item.json";
 const VC = "$('Validar y armar la cita').first().json";
 
 const nodes = [
-  { id: 'n01', name: 'Telegram: recibir mensaje', type: 'n8n-nodes-base.telegramTrigger', typeVersion: 1.2, position: [0, 300], credentials: CRED_TELEGRAM, parameters: { updates: ['message'], additionalFields: {} } },
+  { id: 'n01', name: 'Telegram: recibir mensaje', webhookId: webhookId('Telegram: recibir mensaje'), type: 'n8n-nodes-base.telegramTrigger', typeVersion: 1.2, position: [0, 300], credentials: CRED_TELEGRAM, parameters: { updates: ['message'], additionalFields: {} } },
   { id: 'n02', name: 'Excel socios: leer archivo', type: 'n8n-nodes-base.readWriteFile', typeVersion: 1, position: [220, 300], parameters: { fileSelector: RUTA_SOCIOS, options: {} } },
   { id: 'n03', name: 'Excel socios: extraer filas', type: 'n8n-nodes-base.extractFromFile', typeVersion: 1, position: [440, 300], parameters: { operation: 'xlsx', options: { sheetName: 'RUC_Entrada', headerRow: true } } },
   { id: 'n04', name: 'Decidir ruta', type: 'n8n-nodes-base.code', typeVersion: 2, position: [660, 300], parameters: { jsCode: codigoRuta } },

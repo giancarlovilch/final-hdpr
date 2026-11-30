@@ -7,6 +7,7 @@
       {
         "id": "n01",
         "name": "Telegram: recibir mensaje",
+        "webhookId": "0ec0bfaf-863a-4e06-8256-90970678ab76",
         "type": "n8n-nodes-base.telegramTrigger",
         "typeVersion": 1.2,
         "position": [
@@ -177,6 +178,7 @@
       {
         "id": "n13",
         "name": "Telegram: enviar respuesta",
+        "webhookId": "9c46853a-df4a-4542-8e74-eab64e9b01a4",
         "type": "n8n-nodes-base.telegram",
         "typeVersion": 1.2,
         "position": [
@@ -200,6 +202,7 @@
       {
         "id": "n14",
         "name": "Telegram: respuesta directa",
+        "webhookId": "d97d11d6-9d65-4fa9-869c-b4f03e23b1f3",
         "type": "n8n-nodes-base.telegram",
         "typeVersion": 1.2,
         "position": [
@@ -223,6 +226,7 @@
       {
         "id": "n15",
         "name": "Telegram: mensaje de cierre",
+        "webhookId": "0bb9ae12-9688-406a-8446-f4bf10e61c76",
         "type": "n8n-nodes-base.telegram",
         "typeVersion": 1.2,
         "position": [
@@ -436,6 +440,7 @@
       {
         "id": "n30",
         "name": "Telegram: confirmar cita",
+        "webhookId": "04764e51-3879-4426-899b-a2cfc8d4292c",
         "type": "n8n-nodes-base.telegram",
         "typeVersion": 1.2,
         "position": [
@@ -460,6 +465,7 @@
       {
         "id": "n31",
         "name": "Telegram: pedir datos que faltan",
+        "webhookId": "fbdc460b-0ae9-4a70-8d48-fce7138832ff",
         "type": "n8n-nodes-base.telegram",
         "typeVersion": 1.2,
         "position": [
