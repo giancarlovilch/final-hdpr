@@ -12,3 +12,7 @@ rpa/**/.objects/
 rpa/**/~$*
 # Secretos
 .env
+
+# Documentos generados
+docs/salida/
+entrega/
